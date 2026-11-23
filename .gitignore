@@ -1,0 +1,29 @@
+# Your data: never commit. Real data lives outside the repo (paths.py); these are a second layer.
+data/
+backups/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+my_household*.json
+household-*.xlsx
+household-*.csv
+household-*.json
+
+# Secrets: .env holds API keys. Only the blank template is tracked.
+.env
+.env.*
+!.env.example
+
+# Local working notes and eval output (results can echo model answers)
+evals/results/
+TODO*.md
+*.bak
+*.zip
+
+# Tooling
+.venv/
+__pycache__/
+.DS_Store
+nohup.out
+*.log

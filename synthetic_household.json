@@ -1,0 +1,52 @@
+{
+  "_comment": "FAKE NUMBERS for a made-up household. Copy to my_household.json in your data folder (see paths.py) and put real values there.",
+  "categories": [
+    {"name": "Mortgage",                    "kind": "housing_debt", "monthly": 1980, "min_debt": true, "housing": true},
+    {"name": "Second home",                 "kind": "debt",         "monthly": 750,  "min_debt": true},
+    {"name": "Loans",                       "kind": "debt",         "monthly": 290,  "min_debt": true, "payoff_month": "2027-05"},
+    {"name": "Car payment",                 "kind": "debt",         "monthly": 465,  "min_debt": true},
+    {"name": "Fuel",                        "kind": "living",       "monthly": 210},
+    {"name": "Electric",                    "kind": "utility",      "monthly": 115},
+    {"name": "Heating",                     "kind": "utility",      "monthly": 85},
+    {"name": "Internet",                    "kind": "utility",      "monthly": 70},
+    {"name": "Water & sewer",               "kind": "utility",      "monthly": 90},
+    {"name": "Pet",                         "kind": "pet",          "monthly": 60},
+    {"name": "Groceries",                   "kind": "living",       "monthly": 1100},
+    {"name": "Phones",                      "kind": "utility",      "monthly": 130},
+    {"name": "Misc",                        "kind": "living",       "monthly": 500},
+    {"name": "Gym",                         "kind": "living",       "monthly": 90},
+    {"name": "Childcare",                   "kind": "childcare",    "monthly": 1400},
+    {"name": "Life & disability insurance", "kind": "insurance",    "monthly": 120},
+    {"name": "Home insurance",              "kind": "insurance",    "amount": 1800, "frequency": "yearly"},
+    {"name": "Car insurance",               "kind": "insurance",    "amount": 900,  "frequency": "semiannual"}
+  ],
+  "earners": [
+    {"label": "me",     "gross_monthly": 8200, "net_monthly": 6000, "retirement_contrib_monthly": 950},
+    {"label": "spouse", "gross_monthly": 6400, "net_monthly": 4750, "retirement_contrib_monthly": 550}
+  ],
+  "accounts": [
+    {"name": "My 401k",        "type": "retirement", "balance": 134000, "as_of": "2026-09-30"},
+    {"name": "Spouse 401k",    "type": "retirement", "balance": 71500,  "as_of": "2026-09-30"},
+    {"name": "Roth IRAs",      "type": "retirement", "balance": 28000,  "as_of": "2026-09-30"},
+    {"name": "Brokerage",      "type": "taxable",    "balance": 19500,  "as_of": "2026-09-30"},
+    {"name": "HSA",            "type": "hsa",        "balance": 6200,   "as_of": "2026-09-30"},
+    {"name": "Emergency fund", "type": "cash",       "balance": 22000,  "as_of": "2026-09-30"}
+  ],
+  "scenarios": [
+    {"name": "Loans paid off", "description": "loans column goes to zero",
+     "overrides": [{"target": "expense", "target_name": "loans", "op": "remove"}]},
+    {"name": "Spouse new job", "description": "spouse moves to a higher-paying role",
+     "overrides": [
+       {"target": "gross_income", "target_name": "spouse", "op": "set", "value": 7300},
+       {"target": "net_income", "target_name": "spouse", "op": "set", "value": 5350},
+       {"target": "retirement_contrib", "target_name": "spouse", "op": "set", "value": 700}]},
+    {"name": "Both switch", "description": "both of us change jobs",
+     "overrides": [
+       {"target": "gross_income", "target_name": "me", "op": "set", "value": 9100},
+       {"target": "net_income", "target_name": "me", "op": "set", "value": 6600},
+       {"target": "retirement_contrib", "target_name": "me", "op": "set", "value": 1100},
+       {"target": "gross_income", "target_name": "spouse", "op": "set", "value": 7300},
+       {"target": "net_income", "target_name": "spouse", "op": "set", "value": 5350},
+       {"target": "retirement_contrib", "target_name": "spouse", "op": "set", "value": 700}]}
+  ]
+}

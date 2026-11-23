@@ -1,0 +1,9 @@
+# Tested ranges: floor = oldest version known to work, cap = next major release (breaking changes need a deliberate bump).
+# Last tested with numpy 2.5.4, fastapi 0.146.0, uvicorn 0.54.0, pypdf 7.1.0, openpyxl 3.1.5, langsmith 0.15.0, python-dotenv 1.2.4.
+numpy>=1.26,<3
+fastapi>=0.110,<1
+uvicorn>=0.29,<1
+pypdf>=4.0,<8
+openpyxl>=3.1,<4
+langsmith>=0.4,<1
+python-dotenv>=1.0,<2
