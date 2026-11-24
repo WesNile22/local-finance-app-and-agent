@@ -4,22 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Household Finance</title>
+<link rel="stylesheet" href="vendor/webawesome/styles/themes/default.css">
 <link rel="stylesheet" href="style.css">
+<script type="module" src="wa.js"></script>
 </head>
 <body>
 <div id="app">
-  <header>
-    <h1>Household Finance</h1>
-    <nav id="nav">
-      <button data-tab="dashboard" class="active">Dashboard</button>
-      <button data-tab="spending">Spending</button>
-      <button data-tab="scenarios">Scenarios</button>
-      <button data-tab="retirement">Retirement</button>
-      <button data-tab="setup">Setup</button>
+  <header class="side">
+    <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M12 17v-5"/><path d="M9.5 14.5h5"/></svg></span><span>Household<br><b>Finance</b></span></div>
+    <nav id="nav" aria-label="Screens">
+      <button data-tab="dashboard" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></button>
+      <button data-tab="spending"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg><span>Spending</span></button>
+      <button data-tab="scenarios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg><span>Scenarios</span></button>
+      <button data-tab="retirement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg><span>Retirement</span></button>
+      <button data-tab="setup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>Setup</span></button>
     </nav>
+    <p class="side-foot">Local only · nothing leaves this computer</p>
   </header>
-  <div id="banner" hidden></div>
-  <main id="view"></main>
+  <div class="content">
+    <div id="banner" hidden></div>
+    <div class="page-head"><h1 id="pageTitle">Dashboard</h1><p id="pageSub" class="muted"></p></div>
+    <main id="view"></main>
+  </div>
 </div>
 
 <button id="fab" aria-label="Open assistant" aria-expanded="false" aria-controls="dock">
@@ -31,7 +37,7 @@
 
 <div id="dropOverlay" aria-hidden="true"><div><strong>Drop to import</strong><span>A bank or card statement (CSV, Excel, text PDF), a photo of a receipt, or a backup to restore. The assistant shows you everything before it's saved.</span></div></div>
 <div id="toast" role="status"></div>
-<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<wa-dialog id="dlg"><form id="dlgForm"></form></wa-dialog>
 <script src="files.js"></script>
 <script src="app.js"></script>
 </body>

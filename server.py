@@ -69,8 +69,10 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 
 SECURITY_HEADERS = {
     # The UI is plain files from this server: no inline scripts, no CDNs, no frames.
+    # connect-src allows data: only because the vendored Web Awesome components fetch their built-in icons from
+    # inline data: URLs; data: never reaches the network.
     "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-                               "img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; "
+                               "img-src 'self' data: blob:; connect-src 'self' data:; object-src 'none'; "
                                "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",

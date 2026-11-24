@@ -5,8 +5,18 @@ const $ = (s, r = document) => r.querySelector(s);
 const view = $("#view");
 let META = null;
 
+// <select>/<option> render as Web Awesome's wa-select/wa-option (same .value, change event and selected attribute).
+const WA_TAGS = { select: "wa-select", option: "wa-option" };
 function h(tag, attrs, ...kids) {
-  const e = document.createElement(tag);
+  if (tag === "option" && (!attrs || attrs.value == null)) attrs = { ...attrs, value: kids.flat(Infinity).join("") };
+  if (tag === "select" && attrs && attrs["aria-label"]) attrs = { ...attrs, label: attrs["aria-label"] };
+  if (tag === "label") {
+    // A <label> around a wa-select forwards its clicks and toggles the menu shut again, so use a div and give the
+    // select its own (visually hidden) label instead.
+    const sel = kids.flat(Infinity).find((k) => k && k.tagName === "WA-SELECT");
+    if (sel) { tag = "div"; sel.setAttribute("label", kids.flat(Infinity).filter((k) => typeof k === "string").join(" ")); }
+  }
+  const e = document.createElement(WA_TAGS[tag] || tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (k === "class") e.className = v;
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
@@ -14,6 +24,15 @@ function h(tag, attrs, ...kids) {
     else if (v !== false && v != null) e.setAttribute(k, v);
   }
   for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(k));
+  if (tag === "select") {
+    // Like a native select: with nothing chosen, the first option is selected, including after options change.
+    const pick = () => {
+      const opts = [...e.querySelectorAll("wa-option")];
+      if (!opts.length || opts.some((o) => o.value === e.value)) return;
+      e.value = (opts.find((o) => o.hasAttribute("selected")) || opts[0]).getAttribute("value");
+    };
+    pick(); new MutationObserver(pick).observe(e, { childList: true });
+  }
   return e;
 }
 const usd = (n, d = 0) => n == null ? "n/a" : (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -40,25 +59,32 @@ async function run(fn) {
   try { return await fn(); } catch (e) { toast(e.message, true); }
 }
 
+// Tooltip on any element: a wa-tooltip anchored by id. Returns [el, tooltip] for h()'s children.
+let tipSeq = 0;
+function tip(el, text) {
+  if (!el.id) el.id = "tip" + ++tipSeq;
+  return [el, h("wa-tooltip", { for: el.id }, text)];
+}
+
 function dialog(title, fields, onOk, okLabel = "Save") {
-  const f = $("#dlgForm"); f.replaceChildren();
+  const dlg = $("#dlg"), f = $("#dlgForm"); f.replaceChildren();
   const inputs = {};
-  f.append(h("h2", {}, title));
+  dlg.label = title;
   for (const fld of fields) {
     const input = fld.options
-      ? h("select", {}, fld.options.map((o) => h("option", { value: o, selected: o === fld.value }, o)))
+      ? h("select", { "aria-label": fld.label }, fld.options.map((o) => h("option", { value: o, selected: o === fld.value }, o)))
       : h("input", { type: fld.type || "text", value: fld.value ?? "", step: fld.type === "number" ? "any" : null });
     inputs[fld.name] = input;
     f.append(h("div", { class: "field", style: "margin-bottom:10px" }, fld.label, input));
   }
   f.append(h("div", { class: "row", style: "justify-content:flex-end;margin-top:14px" },
-    h("button", { class: "btn", type: "button", onclick: () => $("#dlg").close() }, "Cancel"),
+    h("button", { class: "btn", type: "button", onclick: () => (dlg.open = false) }, "Cancel"),
     h("button", { class: "btn primary", type: "submit", onclick: async (ev) => {
       ev.preventDefault();
       const vals = Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value]));
-      if (await run(async () => { await onOk(vals); return true; })) $("#dlg").close();
+      if (await run(async () => { await onOk(vals); return true; })) dlg.open = false;
     } }, okLabel)));
-  $("#dlg").showModal();
+  dlg.open = true;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -74,10 +100,19 @@ async function show(tab) {
   if (typeof drawDock === "function") drawDock();
   document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   location.hash = tab;
+  $("#pageTitle").textContent = PAGE_HEAD[tab][0];
+  $("#pageSub").textContent = PAGE_HEAD[tab][1];
   view.replaceChildren(h("p", { class: "muted" }, "Loading…"));
   try { view.replaceChildren(await screens[tab]()); } catch (e) { view.replaceChildren(h("p", { class: "bad" }, e.message)); }
 }
-$("#nav").addEventListener("click", (e) => { if (e.target.dataset.tab) show(e.target.dataset.tab); });
+const PAGE_HEAD = {
+  dashboard: ["Dashboard", "Monthly cash flow, debt-to-income and budget at a glance"],
+  spending: ["Spending", "Log what you spend and browse it by month"],
+  scenarios: ["Scenarios", "Compare saved what-ifs side by side against Baseline"],
+  retirement: ["Retirement", "Monte Carlo projection of your investment balance"],
+  setup: ["Setup", "Income, expenses and accounts. Expense amounts double as your budget"],
+};
+$("#nav").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) show(b.dataset.tab); });
 
 // ---------- DTI reference points ----------
 // General lending rules of thumb, shown for reference only (not advice). "cuts" are where healthy ends and
@@ -104,7 +139,7 @@ function dtiTip(key, v) {
 }
 function withStatus(key, v, text) {
   const st = dtiState(key, v);
-  return st ? [text, h("span", { class: "sdot " + st, role: "img", "aria-label": DTI_LABEL[st], title: dtiTip(key, v) })] : text;
+  return st ? [text, tip(h("span", { class: "sdot " + st, role: "img", tabindex: "0", "aria-label": dtiTip(key, v) }), dtiTip(key, v))] : text;
 }
 function dtiMeter(key, v) {
   const g = DTI_GUIDES[key], st = dtiState(key, v);
@@ -115,7 +150,8 @@ function dtiMeter(key, v) {
       h("i", { class: "z-ok", style: "width:" + at(g.cuts[0]) + "%" }),
       h("i", { class: "z-watch", style: "width:" + (at(g.cuts[1]) - at(g.cuts[0])) + "%" }),
       h("i", { class: "z-high", style: "width:" + (100 - at(g.cuts[1])) + "%" })),
-    h("div", { class: "marker", style: "left:" + at(v) + "%" }),
+    h("div", { class: "fill " + st, style: "width:" + at(v) + "%" }),
+    h("div", { class: "marker " + st, style: "left:" + at(v) + "%" }),
     h("div", { class: "ticks" }, g.cuts.map((c) => h("span", { style: "left:" + at(c) + "%" }, pct(c, 0)))));
 }
 function dtiCard(s) {
@@ -131,7 +167,7 @@ function dtiCard(s) {
     return h("div", { class: "dti-row" },
       h("div", { class: "top" },
         h("span", {}, h("b", {}, g.title), h("span", { class: "muted", style: "font-size:13px" }, " · " + g.sub)),
-        h("span", { class: "val-line" }, h("span", { class: "val" }, pct(v)), h("span", { class: "status " + st, title: DTI_WORDS[st] }, DTI_LABEL[st]))),
+        h("span", { class: "val-line" }, h("span", { class: "val" }, pct(v)), tip(h("span", { class: "status " + st, tabindex: "0" }, DTI_LABEL[st]), DTI_WORDS[st] + ": " + dtiTip(key, v).split(": ").slice(1).join(": ")))),
       dtiMeter(key, v),
       h("div", { class: "muted", style: "font-size:12px" }, detail[key] + " · " + g.note));
   });
@@ -167,7 +203,7 @@ async function dashboard() {
     const b = await get("/budget?month=" + m);
     const rows = Object.entries(b.by_category).map(([c, r]) => {
       const over = r.actual > r.budget;
-      return h("tr", {}, h("td", {}, c, r.frequency && r.frequency !== "monthly" ? h("span", { class: "badge", style: "margin-left:6px", title: "Budget is the monthly equivalent of a " + r.frequency + " bill, which is paid in one lump." }, r.frequency === "semiannual" ? "twice a year" : r.frequency) : null), h("td", { class: "num" }, usd(r.budget)), h("td", { class: "num" }, usd(r.actual)),
+      return h("tr", {}, h("td", {}, c, r.frequency && r.frequency !== "monthly" ? tip(h("span", { class: "badge", style: "margin-left:6px", tabindex: "0" }, r.frequency === "semiannual" ? "twice a year" : r.frequency), "Budget is the monthly equivalent of a " + r.frequency + " bill, which is paid in one lump.") : null), h("td", { class: "num" }, usd(r.budget)), h("td", { class: "num" }, usd(r.actual)),
         h("td", {}, h("div", { class: "bar" }, h("i", { class: over ? "over" : "", style: "width:" + Math.min(100, (r.pct_used || 0) * 100) + "%" }))),
         h("td", { class: "num " + (r.remaining < 0 ? "bad" : "") }, usd(r.remaining)));
     });
@@ -468,7 +504,7 @@ function buildDock() {
   dockUI.menu = files.menu;
   fab.addEventListener("click", () => setMode("side"));
   document.addEventListener("keydown", (e) => {
-    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+    const typing = /INPUT|TEXTAREA|SELECT|WA-SELECT|WA-DIALOG/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
     if (e.key === "/" && !typing && dock.mode === "closed" && !e.metaKey && !e.ctrlKey && !$("#dlg").open) { e.preventDefault(); setMode("side"); }
     else if (e.key === "Escape" && dockUI.menu && !dockUI.menu.hidden) dockUI.menu.hidden = true;
     else if (e.key === "Escape" && dock.mode !== "closed" && !$("#dlg").open) setMode(dock.mode === "full" ? "side" : "closed");
@@ -602,6 +638,7 @@ async function setup() {
 // ---------- boot ----------
 (async function boot() {
   try {
+    await Promise.all(["wa-select", "wa-option", "wa-dialog", "wa-tooltip"].map((t) => customElements.whenDefined(t)));
     META = await get("/meta");
   } catch (e) { view.textContent = "Can't reach the server: " + e.message; return; }
   const b = $("#banner");
