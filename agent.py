@@ -80,7 +80,8 @@ Rules:
 - Pet covers vet, pet food, grooming, boarding and other pet costs. "Fuel" is car gasoline; natural gas
   bills belong to Heating. Amounts are monthly equivalents; yearly bills such as home insurance are divided by 12.
 - Ratios from tools are fractions; show them as percentages with one decimal (0.4123 -> 41.2%).
-  Show dollars with cents removed when whole, e.g. $9,350.
+  A change in a ratio is in percentage points, not percent: DTI going from 33.5% to 30.3% is "down 3.2 percentage
+  points", never "down 3.2%". Show dollars with cents removed when whole, e.g. $9,350.
 - If the data needed isn't available from the tools, say so plainly. Don't guess.
 - When the user is reviewing an imported statement or receipt (the app context says so), corrections such as
   "Costco is groceries" or "leave out the Amazon one" go through update_pending_import (use get_pending_import

@@ -1,6 +1,6 @@
 # Evaluating the chat agent
 
-This project includes a working eval suite for an LLM agent: 49 realistic cases, automatic scoring, repeat runs to
+This project includes a working eval suite for the chat agent: 49 realistic cases, automatic scoring, repeat runs to
 catch flaky behavior, and a LangSmith integration for browsing every run. Use it to choose a model, test a prompt
 change, or learn how agent evals work from code that's small enough to read in one sitting.
 
@@ -55,14 +55,14 @@ make eval                              # all 49 cases × 3 runs, fails if the pa
 Example output, one line per case and then a summary:
 
 ```text
-49 cases x 3 on LM Studio at http://127.0.0.1:1234/v1, prompt p-65182f08
+49 cases x 3 on LM Studio at http://127.0.0.1:1234/v1, prompt p-a9ffef6c
 
 === google/gemma-4-26b-a4b-qat ===
 PASS q02 3/3  19.8s
-FAIL q01 2/3  21.4s  right_number: answer missing $7,755.00
+FAIL e05 2/3  17.2s  entry_fields: category 'Daycare', expected 'Childcare'
 ...
 model                          pass  questions  files  entries  behavior  precision  grounded  tool_errs  median_s
-google/gemma-4-26b-a4b-qat      94%      19/20    5/6    15/16       7/7      16/16     49/49          0      20.6
+google/gemma-4-26b-a4b-qat      96%      20/20    5/6    15/16       7/7      16/16     49/49          0      19.4
 ```
 
 Full transcripts (every answer, tool call and argument) are saved to `evals/results/<model>-<timestamp>.json`.
@@ -98,7 +98,7 @@ model that gets the asked-for number right but adds a figure of its own.
 (`lambda c: [pct(S(c)["house_dti"])]`). If you change the demo household, the expectations update with it.
 
 **Every result records the prompt version.** `agent.PROMPT_VERSION` is a hash of the system prompt (for example
-`p-65182f08`), so a score always points back to the exact prompt that produced it.
+`p-a9ffef6c`), so a score always points back to the exact prompt that produced it.
 
 **The scoring code has tests too.** `evals/test_golden.py` runs the scorers against scripted model replies, so a
 bug in a check can't quietly inflate a score.
@@ -154,7 +154,7 @@ This does two things:
 | **Compare** (select two experiments) | Case-by-case differences between two models, or before and after a prompt change |
 | **An experiment's rows, sorted by `pass`** | The failures, each with its comment (for example `right_number: answer missing $7,755.00`) |
 | **A row's trace** | `agent_turn` > `local_llm` > tool > `local_llm`: exactly what the model saw, which tool it chose, the arguments, the tool's result and the final reply |
-| **Filter by tag** `case:q07` or `p-65182f08` | One case across every model, or every run of one prompt version |
+| **Filter by tag** `case:q07` or `p-a9ffef6c` | One case across every model, or every run of one prompt version |
 
 The trace is where failures make sense. In the [bake-off](../evals/BAKEOFF.md), case q15 ("how much do our
 retirement contributions go up…") failed because the model subtracted two scenario summaries itself instead of
@@ -214,9 +214,10 @@ the model should refuse.
    re-run everything) or a **model miss** (the instructions were clear, so log it and move on). Checks were never
    loosened to make a model pass.
 3. The prompt version changed from `p-e5dcb122` to `p-65182f08` after two prompt gaps were fixed, and the full
-   suite was re-run.
+   suite was re-run. A later one-line rule (report ratio changes in percentage points, not percent) made it
+   `p-a9ffef6c`, and gemma was re-run on all 49 cases again.
 4. The default model was chosen on pass rate, grounding and speed together. Gemma led on the first two, and
-   mistral's small speed advantage didn't make up for being 25 points behind.
+   mistral's small speed advantage didn't make up for being 25+ points behind.
 
 To add a model to it:
 

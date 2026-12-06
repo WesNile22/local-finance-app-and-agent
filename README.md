@@ -4,7 +4,7 @@
 that shows how far you can trust that assistant.**
 
 Monthly cash flow, debt-to-income ratios, side-by-side what-if scenarios, budget tracking, and a Monte Carlo
-retirement simulation. Ask the assistant questions in plain language ("what's our DTI if my wife's salary goes to
+retirement simulation. Ask the assistant questions in plain language ("what's our DTI if my wife's monthly salary goes to
 $8,800?"), log spending, or drop in a bank statement to import it. The model runs on your machine through
 [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com), and your numbers never leave the computer.
 
@@ -134,9 +134,12 @@ synthetic household, and the expected answers are computed live by `calc.py`.
 
 | Model (LM Studio, 8K context) | Pass | Questions | Files | Entries | Behavior | Grounded | Median s/case |
 |---|---|---|---|---|---|---|---|
-| `google/gemma-4-26b-a4b-qat` | **94%** | 19/20 | 5/6 | 15/16 | 7/7 | 49/49 | 20.6 |
+| `google/gemma-4-26b-a4b-qat` | **96%** | 20/20 | 5/6 | 15/16 | 7/7 | 49/49 | 19.4 |
 | `mistralai/mistral-small-3.2` | 69% | 14/20 | 5/6 | 10/16 | 5/7 | 45/49 | 16.2 |
 | `qwen/qwen3-14b` | 65% | 12/20 | 5/6 | 10/16 | 5/7 | 40/49 | 66.4 |
+
+<sub>Gemma is on the current prompt (`p-a9ffef6c`); mistral and qwen were run on the one before it (`p-65182f08`),
+which differs by one rule about percentage points.</sub>
 
 - **Questions**: right tool, right arguments, right number ("What's our house DTI?", "Once the loans are paid off…")
 - **Files**: exports and import corrections ("Costco is groceries, and remember that")
@@ -178,17 +181,17 @@ These choices matter to engineers more than to people using the app.
 
 ## Why I built this
 
-<!-- DRAFT: the opening is a placeholder for your own motivation. The bullets are facts from the code and
-     evals/BAKEOFF.md; keep, cut or reword them. -->
-
-*[Your motivation in one or two sentences: why a local-first finance tool, and why an assistant you can verify.]*
+We wanted to ask everyday questions about our household money ("can we afford this?", "what changes when the loans
+are paid off?") in plain language, without uploading our accounts to yet another cloud service. A local model makes
+that private, but a finance assistant is only useful if you can trust its numbers, so I built the eval suite
+alongside the app and let it decide what shipped.
 
 What building it showed about shipping an LLM feature responsibly:
 
 - **Narrow the model's job.** The model picks tools and fills in arguments. It never computes, so every number it
   states can be checked against a tool result.
-- **Let evals pick the model.** On the same 49 cases, the most accurate model (gemma, 94%) beat the fastest one
-  (mistral, 69%) by 25 points, and it still runs on a 24 GB laptop.
+- **Let evals pick the model.** On the same 49 cases, the most accurate model (gemma, 96%) beat the fastest one
+  (mistral, 69%) by 27 points, and it still runs on a 24 GB laptop.
 - **Read the failures, not just the score.** Two of gemma's early failures came from gaps in the prompt, not from
   the model. One added sentence fixed each. The remaining failures are logged as model misses, and none of the
   checks were loosened.

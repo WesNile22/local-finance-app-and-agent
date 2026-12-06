@@ -1,17 +1,18 @@
 # Model bake-off (LM Studio, synthetic data)
 
 49 golden cases (20 questions, 6 files, 16 entries, 7 behavior), each run 3 times. A case passes only if all
-3 runs pass. Every model was loaded alone at 8,192 context. Prompt version `p-65182f08`, unless noted.
+3 runs pass. Every model was loaded alone at 8,192 context. Gemma's row is on prompt `p-a9ffef6c`; the other
+models were run on `p-65182f08`, which lacks only the percentage-points rule (see Prompt history).
 Run with `make eval` (golden) and `make eval-langsmith` (LangSmith experiment).
 
-These runs used an earlier version of the fake demo household. Its amounts have since changed; the cases, the
+The mistral and qwen runs used an earlier version of the fake demo household (gemma's row is on the current one). Its amounts have since changed; the cases, the
 scoring and the expected answers (computed by `calc.py`) are the same, so re-run `make eval` for current numbers.
 
 ## Results
 
 | Model | Pass | Questions | Files | Entries | Behavior | Precision | Grounded | Tool errors | Median s/case |
 |---|---|---|---|---|---|---|---|---|---|
-| `google/gemma-4-26b-a4b-qat` | **94% (46/49)** | 19/20 | 5/6 | 15/16 | 7/7 | 16/16 | 49/49 | 0 | 20.6 |
+| `google/gemma-4-26b-a4b-qat` | **96% (47/49)** | 20/20 | 5/6 | 15/16 | 7/7 | 16/16 | 49/49 | 0 | 19.4 |
 | `mistralai/mistral-small-3.2` | 69% (34/49) | 14/20 | 5/6 | 10/16 | 5/7 | 14/16 | 45/49 | 0 | 16.2 |
 | `qwen/qwen3-14b` | 65% (32/49) | 12/20 | 5/6 | 10/16 | 5/7 | 16/16 | 40/49 | 1 | 66.4 |
 | `thinkingmachines/inkling-2-mini` | not run: too slow here (see below) | | | | | | | | |
@@ -26,12 +27,21 @@ failures were q15, q20 and e15 (below). After the prompt fix, q15 and q20 pass 3
 
 ## Recommended default: `google/gemma-4-26b-a4b-qat`
 
-It is 25 points ahead of mistral-small-3.2 and 29 ahead of qwen3-14b, every number it states is grounded in a tool
-result, and it is about 3x faster per case than qwen (Mistral is slightly faster, but much less accurate). The default in `llm_config.py` stays as is.
+It is 27 points ahead of mistral-small-3.2 and 31 ahead of qwen3-14b (their runs are on `p-65182f08`), every
+number it states is grounded in a tool result, and it is about 3x faster per case than qwen (Mistral is slightly faster, but much less accurate). The default in `llm_config.py` stays as is.
 
 ## Failure review
 
-Gemma (`p-65182f08`):
+Gemma (`p-a9ffef6c`, run 2026-12-06, log `evals/results/bakeoff3-gemma-p-a9ffef6c.log`):
+
+| Case | What happened | Verdict |
+|---|---|---|
+| f06 (2/3) | After "Leave out the Amazon one", one run kept every row, Amazon included. | Model miss, same as on `p-65182f08`. |
+| e05 (2/3) | One run logged "Daycare" instead of "Childcare". | Model miss, same as on `p-65182f08`. |
+
+q01, which failed 2/3 on `p-65182f08`, passed 3/3. No checks were changed.
+
+Gemma (`p-65182f08`, previous run):
 
 | Case | What happened | Verdict |
 |---|---|---|
@@ -46,7 +56,7 @@ Fixed from the earlier run (prompt gaps, changed `p-e5dcb122` to `p-65182f08`):
 - q20 (a month with no entries): it answered "$0". The prompt now says to report "no entries recorded".
 - e15 (gemma, 1 of 3 runs, category "Vet"): model miss, left alone.
 
-mistral-small-3.2 (as fast as gemma, but 25 points behind): all model misses, no checks loosened.
+mistral-small-3.2 (as fast as gemma, but 25+ points behind): all model misses, no checks loosened.
 - Categories not matching the app's names: e04 "Miscellaneous", e05 "daycare", e08 "Phone", e13 "Utilities: Water"
   (all 0/3 except e04). A date off by one (e09).
 - Not calling a tool at all: q17 (never ran the Monte Carlo), f06 (never edited the import), e06 (no `add_entry`).
@@ -59,6 +69,12 @@ qwen3-14b: its failures are mostly ungrounded numbers (the model computes or res
 any tool result: q01, q02, q03, q07, q09, q10, q13, q17, b01) and category or date mistakes (e03, e05, e08,
 e09, e10, e13), plus one case that did not ask a clarifying question (b02) and f06. These are model misses,
 not prompt gaps. Checks were not loosened for any case.
+
+## Prompt history
+
+- `p-e5dcb122` -> `p-65182f08`: two prompt gaps fixed (q15, q20 above).
+- `p-65182f08` -> `p-a9ffef6c` (2026-12-06): ratio changes are reported in percentage points ("DTI down 3.2
+  percentage points"), not percent. Found by hand in the app, not by an eval case. Gemma re-run on all 49 cases.
 
 ## LangSmith
 

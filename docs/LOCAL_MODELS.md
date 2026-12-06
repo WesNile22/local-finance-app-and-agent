@@ -27,7 +27,7 @@ that result. Not every model handles tools well, which is why this project has [
 
 | Your machine | Suggested model | Notes |
 |---|---|---|
-| Mac with 24 GB+ unified memory (M-series) | `google/gemma-4-26b-a4b-qat` | The default and the most accurate in the [bake-off](../evals/BAKEOFF.md) (94%). Uses about 16 GB, so close other models first. It also reads receipt images. |
+| Mac with 24 GB+ unified memory (M-series) | `google/gemma-4-26b-a4b-qat` | The default and the most accurate in the [bake-off](../evals/BAKEOFF.md) (96%). Uses about 16 GB, so close other models first. It also reads receipt images. |
 | Less memory than that | `qwen/qwen3-14b` (`qwen3:14b` in Ollama) | A smaller download. In the bake-off it was slower (about 66 s per case) and less accurate (65%), but it's fine for trying things out. |
 | Something else | Any model your server lists that supports tool calling | Run `make eval` to see how it does. |
 
