@@ -30,7 +30,8 @@ $8,800?"), log spending, or drop in a bank statement to import it. The model run
 You need Python 3.10 or newer. The app works without a model; only the assistant and file import need one.
 
 ```bash
-git clone <this repo> && cd household-finance
+git clone https://github.com/WesNile22/PersonalFinanceApp_wLocalLLMPoweredChatAgent.git
+cd PersonalFinanceApp_wLocalLLMPoweredChatAgent
 ./run.sh
 ```
 
